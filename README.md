@@ -5,6 +5,8 @@ cantidad arbitraria de dominios y todas las variantes trabajadas en las activida
 anteriores: algoritmos, NSEC/NSEC3, DS, delegaciones inseguras y configuraciones
 erroneas intencionales.
 
+Cheatsheet de comandos: [CHEATSHEET.md](CHEATSHEET.md).
+
 ## Compilar e instalar
 
 ```bash
