@@ -24,6 +24,7 @@ cd "$LAB"
 MANIFEST="$LAB/lab.conf"
 WORK="$LAB/.sign"
 mkdir -p "$WORK"
+rm -f "$LAB"/dsset-*
 
 alg_num() {
     case "$1" in
@@ -135,6 +136,10 @@ sign_zone() { # <nombre> <zona> <algoritmo> <negacion> <mal> <entrada> <salida>
     local name="$1" zone="$2" alg="$3" denial="$4" bad="$5" input="$6" output="$7"
     local args=() salt iter f
     local -a keyfiles=()
+    if [[ "$alg" == "RSASHA1" && "$denial" == nsec3:* ]]; then
+        echo "ERROR: $zone usa RSASHA1 con NSEC3; RSASHA1 solo admite NSEC" >&2
+        return 1
+    fi
     if [[ "$denial" == nsec3:* ]]; then
         salt="${denial#nsec3:}"
         if [[ "$salt" == *:* ]]; then

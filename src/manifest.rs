@@ -46,7 +46,7 @@ pub fn parse_manifest(content: &str, source: &str) -> Result<Vec<ZoneSpec>> {
         let zone_name = fields[1].trim();
         let ip = fields[2].trim();
         let parent_raw = fields[3].trim();
-        let sign_raw = fields[4].trim().to_ascii_lowercase();
+        let sign_raw = fields[4].trim().to_lowercase();
         let denial_raw = fields[5].trim();
         let alg_raw = fields[6].trim();
         let ds_raw = fields[7].trim();

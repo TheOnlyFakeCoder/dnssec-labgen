@@ -1,4 +1,5 @@
 mod generator;
+mod lab;
 mod manifest;
 mod model;
 
@@ -215,7 +216,8 @@ fn generate(args: GenerateArgs) -> Result<()> {
                 .as_ref()
                 .context("--apply requiere --lab-dir")?;
             eprintln!(
-                "DRY-RUN: se ejecutaria {} build",
+                "DRY-RUN: se generarian los scripts en {} y se ejecutaria {} build",
+                lab_dir.display(),
                 lab_dir.join("dnssec-lab.sh").display()
             );
         }
@@ -223,6 +225,27 @@ fn generate(args: GenerateArgs) -> Result<()> {
     }
 
     let target = target_path(&args)?;
+    let lab_manifest = if args.apply {
+        let lab_dir = args
+            .lab_dir
+            .as_ref()
+            .context("--apply requiere --lab-dir")?;
+        Some(lab_dir.join("lab.conf"))
+    } else {
+        None
+    };
+
+    if let Some(lab_manifest) = &lab_manifest
+        && target != *lab_manifest
+        && lab_manifest.exists()
+        && !args.force
+    {
+        bail!(
+            "el manifiesto {} ya existe; use --force para sobrescribirlo",
+            lab_manifest.display()
+        );
+    }
+
     if target.as_os_str() != "-" {
         if target.exists() && !args.force {
             bail!(
@@ -244,20 +267,17 @@ fn generate(args: GenerateArgs) -> Result<()> {
         print!("{rendered}");
     }
 
-    if args.apply {
-        let lab_dir = args
-            .lab_dir
-            .as_ref()
-            .context("--apply requiere --lab-dir")?;
-        let lab_manifest = lab_dir.join("lab.conf");
-        if target != lab_manifest {
-            fs::write(&lab_manifest, render_manifest(&zones))
+    if let Some(lab_manifest) = &lab_manifest {
+        if target != *lab_manifest {
+            fs::write(lab_manifest, render_manifest(&zones))
                 .with_context(|| format!("no se pudo escribir {}", lab_manifest.display()))?;
             eprintln!(
                 "manifiesto del laboratorio actualizado: {}",
                 lab_manifest.display()
             );
         }
+        let lab_dir = args.lab_dir.as_ref().expect("--apply validado arriba");
+        lab::install(lab_dir)?;
         apply_lab(lab_dir)?;
     } else if args.lab_dir.is_some() {
         eprintln!("nota: --lab-dir se ignora sin --apply");

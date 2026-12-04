@@ -132,6 +132,10 @@ do_sign() {
 }
 
 do_test() {
+    if [[ -f "$LAB/bin/test-tree.sh" ]]; then
+        send "bash \"$LAB/bin/test-tree.sh\" \"$LAB\""
+        return 0
+    fi
     send '
 echo "################ ARBOL Y RAIZ FIRMADA ################"
 echo "== DNSKEY de la raiz (.): flags, algoritmo, RRSIG =="
@@ -187,7 +191,30 @@ done
 '
 }
 do_tamper() {
-    local f="$LAB/beta/zones/db.beta.signed"
+    local name="" candidate="" f="" zone="" cmd=""
+    if [[ -f "$LAB/beta/zones/db.beta.signed" ]]; then
+        name=beta
+    else
+        while IFS='|' read -r cname czone cip cparent csign cdenial calg cds cbad; do
+            [[ -z "$cname" || "$cname" == \#* ]] && continue
+            [[ "$csign" == "yes" && "$czone" != "." ]] || continue
+            [[ -f "$LAB/$cname/zones/db.$cname.signed" ]] || continue
+            candidate="$cname"
+            if ! awk -F'|' -v n="$cname" '$4 == n { found = 1 } END { exit !found }' \
+                "$LAB/lab.conf"; then
+                name="$cname"
+                break
+            fi
+        done <"$LAB/lab.conf"
+        [[ -n "$name" ]] || name="$candidate"
+    fi
+    if [[ -z "$name" ]]; then
+        echo "No hay una zona firmada para manipular; ejecute: $0 sign" >&2
+        exit 1
+    fi
+
+    f="$LAB/$name/zones/db.$name.signed"
+    zone="$(awk -F'|' -v n="$name" '$1 == n { print $2 }' "$LAB/lab.conf")"
     if [[ ! -f "$f" ]]; then
         echo "Falta $f; ejecute: $0 sign" >&2
         exit 1
@@ -195,21 +222,37 @@ do_tamper() {
 
     stop_lab >/dev/null
     cp -a "$f" "$f.orig"
-
-    # Se altera el A de www.beta.signed SIN volver a firmar: la RRSIG queda vieja.
-    sed -i -E 's|^www\.beta\.signed\..*172\.40\.0\.30$|www.beta.signed. 86400 IN A 172.40.0.99|' "$f"
-    echo "Registro A alterado (la firma ya no corresponde):"
-    grep -E '^www\.beta\.signed\..*IN A' "$f"
+    python3 - "$f" "$zone" <<'PYTAMPER'
+import sys
+path, zone = sys.argv[1:3]
+owner = ("www." + zone).lower()
+lines = open(path, encoding="utf-8").read().splitlines()
+changed = False
+for i, line in enumerate(lines):
+    parts = line.split()
+    if len(parts) >= 5 and parts[0].lower() == owner and parts[-2].upper() == "A":
+        parts[-1] = "203.0.113.66"
+        lines[i] = " ".join(parts)
+        changed = True
+        break
+if not changed:
+    raise SystemExit(f"no se pudo alterar {owner} en {path}")
+open(path, "w", encoding="utf-8").write("\n".join(lines) + "\n")
+PYTAMPER
+    echo "Registro A de www.$zone alterado (la firma ya no corresponde):"
+    grep -E '^www\..*[[:space:]]A[[:space:]]' "$f" || true
     echo
 
     start_lab >/dev/null
-    send '
-echo "== www.beta.signed. por el recursivo VALIDADOR (datos manipulados) =="
-dig +time=3 +tries=1 @172.40.0.100 www.beta.signed. A +dnssec +noall +comments +answer
+    cmd="$(cat <<EOF
+echo "== www.$zone por el recursivo VALIDADOR (datos manipulados) =="
+dig +time=3 +tries=1 @$SEC www.$zone A +dnssec +noall +comments +answer
 echo
-echo "== www.beta.signed. por el recursivo SIN validacion (datos manipulados) =="
-dig +time=3 +tries=1 @172.40.0.101 www.beta.signed. A +dnssec +noall +comments +answer
-'
+echo "== www.$zone por el recursivo SIN validacion (datos manipulados) =="
+dig +time=3 +tries=1 @$PLAIN www.$zone A +dnssec +noall +comments +answer
+EOF
+)"
+    send "$cmd"
 
     mv -f "$f.orig" "$f"
     echo

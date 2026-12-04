@@ -29,6 +29,9 @@ dnssec-labgen plan       Dibuja el arbol y la cadena de confianza
 
 `--domains N` reparte `N` dominios hijos entre los TLD configurados.
 `--children-per-tld N` fija la cantidad cuando no se usa `--domains`.
+Las IPs se asignan dentro del prefijo /24 indicado por `--ip-prefix`; si se
+agotan las direcciones (o se pide una IP reservada como `.100`/`.101`), la
+generacion falla en lugar de usar otra subred.
 
 ```bash
 # 12 dominios hijos repartidos entre signed., test. y unsigned.
@@ -55,6 +58,9 @@ Se soportan todos los algoritmos de BIND:
 | RSASHA256 | 8 | RSA | autorizado |
 | RSASHA512 | 10 | RSA | autorizado |
 | RSASHA1 | 5 | RSA | obsoleto/no autorizado RFC 8624 |
+
+RSASHA1 no puede firmar cadenas NSEC3, por lo que el generador usa NSEC en las
+zonas que lo seleccionan (incluido `bad=alg`).
 
 ```bash
 # Un solo algoritmo
@@ -140,10 +146,21 @@ Claves admitidas en `--child`: `name`, `parent`, `signed`, `alg`, `denial`,
 
 ## Aplicar al laboratorio BIND
 
-`--apply` escribe `<lab-dir>/lab.conf` y ejecuta `dnssec-lab.sh build`, que
-regenera zonas, llaves, firmas, DS y trust anchor.
+`--apply` escribe `<lab-dir>/lab.conf`, genera los scripts auxiliares
+(`dnssec-lab.sh`, `bin/build-tree.sh`, `bin/sign-zones.sh`, `bin/lab-ns.sh` y
+`bin/test-tree.sh`) y ejecuta `dnssec-lab.sh build`. Ese build regenera zonas,
+`named.conf`, delegaciones, llaves, firmas, DS y trust anchor. No hace falta
+tener un laboratorio previo: puede apuntar `--lab-dir` a un directorio vacio.
+Requiere las herramientas de BIND (`dnssec-keygen`, `dnssec-signzone`,
+`dnssec-verify`, `named`, `dig`).
 
 ```bash
+# Crear un laboratorio completo desde cero (directorio nuevo).
+./target/release/dnssec-labgen generate \
+  --domains 20 \
+  --lab-dir ~/nuevo-lab \
+  --apply
+
 # Reconstruir el laboratorio actual con el preset de la Actividad 3.
 ./target/release/dnssec-labgen generate \
   --preset activity3 \
@@ -166,12 +183,13 @@ regenera zonas, llaves, firmas, DS y trust anchor.
 Notas de seguridad:
 
 - Sin `--apply`, solo escribe el manifiesto indicado por `--out`.
-- `--force` es obligatorio para sobrescribir un archivo existente.
-- Si el laboratorio esta corriendo, `dnssec-lab.sh build` lo reinicia para servir
-  las zonas nuevas.
+- `--force` es obligatorio para sobrescribir un archivo existente, incluido
+  `<lab-dir>/lab.conf` cuando se usa `--apply` con otro `--out`.
+- Si el laboratorio esta corriendo, el `dnssec-lab.sh build` generado lo
+  reinicia para servir las zonas nuevas.
 - Para pruebas, use una copia del laboratorio y elimine `.control/` y `.lab.pid`
-  antes de ejecutar `dnssec-lab.sh build`; de lo contrario puede reiniciar el
-  laboratorio original.
+  antes de ejecutar el build; de lo contrario puede reiniciar el laboratorio
+  original.
 
 ## Validar y visualizar
 
@@ -190,6 +208,7 @@ src/main.rs       CLI clap y comandos
 src/model.rs      algoritmos, NSEC/NSEC3, DS, malas configuraciones
 src/generator.rs  generacion del arbol, IPs, presets y validacion
 src/manifest.rs   lectura/escritura de lab.conf, JSON y plan
+src/lab.rs        scripts del laboratorio embebidos y su instalacion
 ```
 
 ## Pruebas

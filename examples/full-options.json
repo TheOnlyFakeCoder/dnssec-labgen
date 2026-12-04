@@ -14,7 +14,7 @@
       "signed",
       "test"
     ],
-    "summary": "28 zonas (18 firmadas, 10 inseguras, 8 mal configuradas); negacion: 6 NSEC, 12 NSEC3",
+    "summary": "28 zonas (18 firmadas, 10 inseguras, 8 mal configuradas); negacion: 7 NSEC, 11 NSEC3",
     "unsigned_tlds": [
       "unsigned"
     ],
@@ -116,8 +116,8 @@
       "bad": "None",
       "denial": {
         "iterations": 0,
-        "kind": "Nsec3",
-        "salt": "A1B2C3D4"
+        "kind": "Nsec",
+        "salt": null
       },
       "ds": "Yes",
       "ip": "172.40.0.16",

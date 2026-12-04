@@ -169,12 +169,16 @@ impl FromStr for Denial {
         }
         if let Some(rest) = raw.strip_prefix("nsec3:") {
             let mut parts = rest.split(':');
-            let salt = parts.next().unwrap_or("-").to_string();
+            let salt = parts.next().unwrap_or("-");
+            let salt = if salt.is_empty() { "-" } else { salt };
             let iterations = match parts.next() {
+                Some("") | None => 0,
                 Some(it) => it.parse::<u16>()?,
-                None => 0,
             };
-            validate_salt(&salt)?;
+            if parts.next().is_some() {
+                bail!("modo de negacion invalido (sobran campos): {value}");
+            }
+            validate_salt(salt)?;
             return Ok(Denial::nsec3(salt, iterations));
         }
         if raw == "nsec3" {
@@ -224,7 +228,7 @@ impl FromStr for DsMode {
     type Err = anyhow::Error;
 
     fn from_str(value: &str) -> Result<Self> {
-        match value.trim().to_ascii_lowercase().as_str() {
+        match value.trim().to_lowercase().as_str() {
             "na" | "n/a" | "-" => Ok(DsMode::Na),
             "yes" | "si" | "sí" | "true" | "1" => Ok(DsMode::Yes),
             "no" | "false" | "0" | "insecure" => Ok(DsMode::No),
@@ -367,5 +371,23 @@ mod tests {
         assert_eq!(BadConfig::from_str("nodds").unwrap(), BadConfig::NoDs);
         assert_eq!(BadConfig::from_str("caducada").unwrap(), BadConfig::Expired);
         assert!(BadConfig::from_str("inventada").is_err());
+    }
+
+    #[test]
+    fn denial_normalizes_empty_salt_and_rejects_extra_fields() {
+        assert_eq!(
+            Denial::from_str("nsec3::12").unwrap().to_manifest(),
+            "nsec3:-:12"
+        );
+        assert_eq!(
+            Denial::from_str("nsec3:DEADBEEF:").unwrap().to_manifest(),
+            "nsec3:DEADBEEF"
+        );
+        assert!(Denial::from_str("nsec3:DEADBEEF:12:extra").is_err());
+    }
+
+    #[test]
+    fn accented_aliases_are_case_insensitive() {
+        assert_eq!(DsMode::from_str("SÍ").unwrap(), DsMode::Yes);
     }
 }

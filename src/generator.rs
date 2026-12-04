@@ -4,7 +4,7 @@ use std::str::FromStr;
 
 use anyhow::{Context, Result, bail};
 
-use crate::model::{Algorithm, BadConfig, Denial, DsMode, ZoneSpec};
+use crate::model::{Algorithm, BadConfig, Denial, DenialKind, DsMode, ZoneSpec};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Preset {
@@ -17,7 +17,7 @@ impl FromStr for Preset {
     type Err = anyhow::Error;
 
     fn from_str(value: &str) -> Result<Self> {
-        match value.trim().to_ascii_lowercase().as_str() {
+        match value.trim().to_lowercase().as_str() {
             "basic" | "basico" | "básico" => Ok(Preset::Basic),
             "activity3" | "actividad3" | "act3" | "v2" => Ok(Preset::Activity3),
             "full" | "completo" | "all" | "todas" => Ok(Preset::Full),
@@ -49,7 +49,7 @@ impl ChildSpec {
             let (key, value) = item
                 .split_once('=')
                 .with_context(|| format!("opcion de hijo invalida (use clave=valor): {item}"))?;
-            match key.trim().to_ascii_lowercase().as_str() {
+            match key.trim().to_lowercase().as_str() {
                 "name" | "nombre" => child.name = value.trim().to_string(),
                 "parent" | "padre" => child.parent = value.trim().trim_end_matches('.').to_string(),
                 "signed" | "firmado" => child.signed = Some(parse_bool(value)?),
@@ -76,7 +76,7 @@ impl ChildSpec {
 }
 
 fn parse_bool(value: &str) -> Result<bool> {
-    match value.trim().to_ascii_lowercase().as_str() {
+    match value.trim().to_lowercase().as_str() {
         "yes" | "si" | "sí" | "true" | "1" | "on" => Ok(true),
         "no" | "false" | "0" | "off" => Ok(false),
         _ => bail!("valor booleano invalido: {value}"),
@@ -151,10 +151,24 @@ impl IpPool {
 
     fn reserve(&mut self, ip: &str) -> Result<()> {
         let addr: Ipv4Addr = ip.parse().with_context(|| format!("IP invalida: {ip}"))?;
+        if self.reserved(addr) {
+            bail!("IP reservada para el laboratorio: {ip}");
+        }
         if !self.used.insert(addr.to_string()) {
             bail!("IP duplicada: {ip}");
         }
         Ok(())
+    }
+
+    fn release(&mut self, ip: &str) -> Result<()> {
+        let addr: Ipv4Addr = ip.parse().with_context(|| format!("IP invalida: {ip}"))?;
+        self.used.remove(&addr.to_string());
+        Ok(())
+    }
+
+    fn reserved(&self, addr: Ipv4Addr) -> bool {
+        let octets = addr.octets();
+        octets[2] == self.base_third && matches!(octets[3], 0 | 100 | 101 | 255)
     }
 
     fn next(&mut self) -> Result<String> {
@@ -165,11 +179,10 @@ impl IpPool {
                 .context("se agotaron las direcciones IP del pool")?;
             self.offset += 1;
             let addr = Ipv4Addr::from(raw);
-            let octets = addr.octets();
-            if octets[3] == 0 || octets[3] == 255 {
-                continue;
+            if addr.octets()[2] != self.base_third {
+                bail!("se agotaron las direcciones IPv4 del prefijo configurado en --ip-prefix");
             }
-            if octets[2] == self.base_third && (octets[3] == 100 || octets[3] == 101) {
+            if self.reserved(addr) {
                 continue;
             }
             let ip = addr.to_string();
@@ -242,6 +255,14 @@ fn algorithm_for(index: usize, opts: &GenOptions) -> Algorithm {
         return opts.algorithm;
     }
     opts.algorithms[index % opts.algorithms.len()]
+}
+
+fn compatible_denial(algorithm: Algorithm, denial: Denial) -> Denial {
+    if algorithm == Algorithm::Rsasha1 && denial.kind == DenialKind::Nsec3 {
+        Denial::nsec()
+    } else {
+        denial
+    }
 }
 
 pub fn generate(opts: &GenOptions) -> Result<Vec<ZoneSpec>> {
@@ -530,7 +551,7 @@ fn generic_zones(opts: &GenOptions) -> Result<Vec<ZoneSpec>> {
         }
         None => pool.next()?,
     };
-    let root_denial = opts.denial.clone();
+    let root_denial = compatible_denial(opts.algorithm, opts.denial.clone());
     let mut zones = vec![zone(
         "root",
         ".",
@@ -562,7 +583,10 @@ fn generic_zones(opts: &GenOptions) -> Result<Vec<ZoneSpec>> {
             None
         };
         let tld_denial = if *tld_signed {
-            denial_for(zone_seq, opts)
+            compatible_denial(
+                tld_alg.expect("TLD firmado sin algoritmo"),
+                denial_for(zone_seq, opts),
+            )
         } else {
             Denial::none()
         };
@@ -637,6 +661,10 @@ fn generic_zones(opts: &GenOptions) -> Result<Vec<ZoneSpec>> {
                 (false, DsMode::No, None, Denial::none())
             };
 
+            let denial = match alg {
+                Some(algorithm) => compatible_denial(algorithm, denial),
+                None => denial,
+            };
             zones.push(zone(
                 &directory,
                 &child_zone,
@@ -698,6 +726,15 @@ fn merge_explicit_children(zones: &mut Vec<ZoneSpec>, opts: &GenOptions) -> Resu
         } else {
             format!("{directory}.{}", parent.zone)
         };
+        let existing = zones.iter().position(|z| z.name == directory);
+        if let Some(pos) = existing
+            && zones[pos].zone != zone_name
+        {
+            bail!(
+                "el nombre de directorio '{}' ya existe para otra zona",
+                directory
+            );
+        }
         let bad = child.bad.unwrap_or(BadConfig::None);
         let signed = child.signed.unwrap_or(true);
         let (alg, denial, ds) = if signed {
@@ -706,6 +743,10 @@ fn merge_explicit_children(zones: &mut Vec<ZoneSpec>, opts: &GenOptions) -> Resu
                 _ => Some(opts.algorithm),
             });
             let denial = child.denial.clone().unwrap_or_else(|| opts.denial.clone());
+            let denial = match alg {
+                Some(algorithm) => compatible_denial(algorithm, denial),
+                None => denial,
+            };
             let ds = child.ds.unwrap_or(match bad {
                 BadConfig::NoDs => DsMode::No,
                 _ => DsMode::Yes,
@@ -716,10 +757,20 @@ fn merge_explicit_children(zones: &mut Vec<ZoneSpec>, opts: &GenOptions) -> Resu
         };
         let ip = match &child.ip {
             Some(ip) => {
+                if let Some(pos) = existing {
+                    pool.release(&zones[pos].ip)?;
+                }
                 pool.reserve(ip)?;
                 ip.clone()
             }
-            None => pool.next()?,
+            None => match existing {
+                Some(pos) => {
+                    let previous = zones[pos].ip.clone();
+                    pool.release(&previous)?;
+                    previous
+                }
+                None => pool.next()?,
+            },
         };
 
         let zone = ZoneSpec {
@@ -734,13 +785,7 @@ fn merge_explicit_children(zones: &mut Vec<ZoneSpec>, opts: &GenOptions) -> Resu
             bad,
         };
 
-        if let Some(pos) = zones.iter().position(|z| z.name == directory) {
-            if zones[pos].zone != zone.zone {
-                bail!(
-                    "el nombre de directorio '{}' ya existe para otra zona",
-                    directory
-                );
-            }
+        if let Some(pos) = existing {
             zones[pos] = zone;
         } else {
             zones.push(zone);
@@ -780,11 +825,17 @@ pub fn validate_zone_set(zones: &[ZoneSpec]) -> Result<()> {
             }
         }
         if z.sign {
-            if z.algorithm.is_none() {
+            let Some(algorithm) = z.algorithm else {
                 bail!("la zona firmada {} no tiene algoritmo", z.zone);
-            }
-            if z.denial.kind == crate::model::DenialKind::None {
+            };
+            if z.denial.kind == DenialKind::None {
                 bail!("la zona firmada {} no tiene metodo de negacion", z.zone);
+            }
+            if algorithm == Algorithm::Rsasha1 && z.denial.kind == DenialKind::Nsec3 {
+                bail!(
+                    "la zona {} usa RSASHA1 con NSEC3; RSASHA1 solo admite NSEC",
+                    z.zone
+                );
             }
         } else {
             if z.algorithm.is_some() {
@@ -964,6 +1015,13 @@ mod tests {
                 .iter()
                 .any(|z| z.denial.kind == crate::model::DenialKind::Nsec3)
         );
+        assert!(
+            !zones
+                .iter()
+                .any(|z| z.algorithm == Some(Algorithm::Rsasha1)
+                    && z.denial.kind == DenialKind::Nsec3),
+            "RSASHA1 no puede firmar con NSEC3"
+        );
     }
 
     #[test]
@@ -1017,5 +1075,51 @@ mod tests {
         for zone in zones {
             assert!(seen.insert(zone.ip), "IP duplicada");
         }
+    }
+
+    #[test]
+    fn explicit_child_can_override_generated_child_and_keep_its_ip() {
+        let opts = GenOptions {
+            children: vec![
+                ChildSpec::parse("name=alpha,parent=signed,alg=ED25519").unwrap(),
+                ChildSpec::parse("name=bravo,parent=signed,ip=172.40.0.13").unwrap(),
+            ],
+            ..Default::default()
+        };
+        let zones = generate(&opts).unwrap();
+        assert_eq!(
+            zones.iter().filter(|z| z.name == "alpha").count(),
+            1,
+            "el hijo explicito debe reemplazar, no duplicar"
+        );
+        let alpha = zones.iter().find(|z| z.name == "alpha").unwrap();
+        assert_eq!(alpha.ip, "172.40.0.12");
+        assert_eq!(alpha.algorithm, Some(Algorithm::Ed25519));
+        let bravo = zones.iter().find(|z| z.name == "bravo").unwrap();
+        assert_eq!(bravo.ip, "172.40.0.13");
+    }
+
+    #[test]
+    fn explicit_child_cannot_reuse_directory_for_another_zone() {
+        let opts = GenOptions {
+            children: vec![ChildSpec::parse("name=alpha,parent=test").unwrap()],
+            ..Default::default()
+        };
+        assert!(generate(&opts).is_err());
+    }
+
+    #[test]
+    fn rejects_reserved_and_exhausted_ips() {
+        let reserved = GenOptions {
+            root_ip: Some("172.40.0.100".into()),
+            ..Default::default()
+        };
+        assert!(generate(&reserved).is_err());
+
+        let exhausted = GenOptions {
+            domains: Some(300),
+            ..Default::default()
+        };
+        assert!(generate(&exhausted).is_err());
     }
 }
