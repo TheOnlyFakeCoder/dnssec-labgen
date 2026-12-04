@@ -1,6 +1,8 @@
 # Cheatsheet - dnssec-labgen
 
 Referencia rapida de los comandos del generador y del laboratorio generado.
+Para definiciones de conceptos, archivos y partes internas, ver
+[DICCIONARIO.md](DICCIONARIO.md).
 
 ## 1. Compilar e instalar
 
@@ -55,9 +57,18 @@ Tambien se acepta el numero de algoritmo: `13`, `14`, `15`, `16`, `8`, `10`, `5`
 
 ```bash
 dnssec-labgen generate --denial nsec --out lab.conf --force
-dnssec-labgen generate --denial none --out lab.conf --force
 dnssec-labgen generate --denial nsec3:A1B2C3D4 --out lab.conf --force
 dnssec-labgen generate --denial nsec3:A1B2C3D4:10 --out lab.conf --force
+```
+
+`--denial none` no se puede usar para todo el arbol porque la raiz y los TLD
+por defecto son firmados. Para una zona insegura individual, usar un hijo
+explicito:
+
+```bash
+dnssec-labgen generate \
+  --child 'name=insegura,parent=unsigned,signed=no,denial=none,ds=no' \
+  --out lab.conf --force
 ```
 
 ### Una sola mala configuracion

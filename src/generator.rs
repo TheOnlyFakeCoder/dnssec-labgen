@@ -764,11 +764,7 @@ fn merge_explicit_children(zones: &mut Vec<ZoneSpec>, opts: &GenOptions) -> Resu
                 ip.clone()
             }
             None => match existing {
-                Some(pos) => {
-                    let previous = zones[pos].ip.clone();
-                    pool.release(&previous)?;
-                    previous
-                }
+                Some(pos) => zones[pos].ip.clone(),
                 None => pool.next()?,
             },
         };
@@ -1083,6 +1079,7 @@ mod tests {
             children: vec![
                 ChildSpec::parse("name=alpha,parent=signed,alg=ED25519").unwrap(),
                 ChildSpec::parse("name=bravo,parent=signed,ip=172.40.0.13").unwrap(),
+                ChildSpec::parse("name=custom,parent=signed").unwrap(),
             ],
             ..Default::default()
         };
@@ -1097,6 +1094,9 @@ mod tests {
         assert_eq!(alpha.algorithm, Some(Algorithm::Ed25519));
         let bravo = zones.iter().find(|z| z.name == "bravo").unwrap();
         assert_eq!(bravo.ip, "172.40.0.13");
+        let custom = zones.iter().find(|z| z.name == "custom").unwrap();
+        assert_ne!(custom.ip, alpha.ip);
+        assert_ne!(custom.ip, bravo.ip);
     }
 
     #[test]

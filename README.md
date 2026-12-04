@@ -5,7 +5,8 @@ cantidad arbitraria de dominios y todas las variantes trabajadas en las activida
 anteriores: algoritmos, NSEC/NSEC3, DS, delegaciones inseguras y configuraciones
 erroneas intencionales.
 
-Cheatsheet de comandos: [CHEATSHEET.md](CHEATSHEET.md).
+- Cheatsheet de comandos: [CHEATSHEET.md](CHEATSHEET.md).
+- Diccionario tecnico de partes y conceptos: [DICCIONARIO.md](DICCIONARIO.md).
 
 ## Compilar e instalar
 
