@@ -1,0 +1,445 @@
+{
+  "metadata": {
+    "all_options": true,
+    "bad_configs": [
+      "expired",
+      "alg",
+      "nods"
+    ],
+    "children_per_tld": 3,
+    "domains": null,
+    "generator": "dnssec-labgen",
+    "preset": null,
+    "signed_tlds": [
+      "signed",
+      "test"
+    ],
+    "summary": "28 zonas (18 firmadas, 10 inseguras, 8 mal configuradas); negacion: 6 NSEC, 12 NSEC3",
+    "unsigned_tlds": [
+      "unsigned"
+    ],
+    "version": "0.1.0"
+  },
+  "zones": [
+    {
+      "algorithm": "EcdsaP256",
+      "bad": "None",
+      "denial": {
+        "iterations": 0,
+        "kind": "Nsec3",
+        "salt": "A1B2C3D4"
+      },
+      "ds": "Na",
+      "ip": "172.40.0.10",
+      "name": "root",
+      "parent": null,
+      "sign": true,
+      "zone": "."
+    },
+    {
+      "algorithm": "EcdsaP384",
+      "bad": "None",
+      "denial": {
+        "iterations": 0,
+        "kind": "Nsec",
+        "salt": null
+      },
+      "ds": "Yes",
+      "ip": "172.40.0.11",
+      "name": "signed",
+      "parent": "root",
+      "sign": true,
+      "zone": "signed."
+    },
+    {
+      "algorithm": "Ed25519",
+      "bad": "None",
+      "denial": {
+        "iterations": 0,
+        "kind": "Nsec3",
+        "salt": "A1B2C3D5"
+      },
+      "ds": "Yes",
+      "ip": "172.40.0.12",
+      "name": "alpha",
+      "parent": "signed",
+      "sign": true,
+      "zone": "alpha.signed."
+    },
+    {
+      "algorithm": "Ed448",
+      "bad": "None",
+      "denial": {
+        "iterations": 0,
+        "kind": "Nsec3",
+        "salt": "A1B2C3D4"
+      },
+      "ds": "Yes",
+      "ip": "172.40.0.13",
+      "name": "bravo",
+      "parent": "signed",
+      "sign": true,
+      "zone": "bravo.signed."
+    },
+    {
+      "algorithm": "Rsasha256",
+      "bad": "None",
+      "denial": {
+        "iterations": 0,
+        "kind": "Nsec",
+        "salt": null
+      },
+      "ds": "Yes",
+      "ip": "172.40.0.14",
+      "name": "charlie",
+      "parent": "signed",
+      "sign": true,
+      "zone": "charlie.signed."
+    },
+    {
+      "algorithm": "Rsasha512",
+      "bad": "None",
+      "denial": {
+        "iterations": 0,
+        "kind": "Nsec3",
+        "salt": "A1B2C3D5"
+      },
+      "ds": "Yes",
+      "ip": "172.40.0.15",
+      "name": "delta",
+      "parent": "signed",
+      "sign": true,
+      "zone": "delta.signed."
+    },
+    {
+      "algorithm": "Rsasha1",
+      "bad": "None",
+      "denial": {
+        "iterations": 0,
+        "kind": "Nsec3",
+        "salt": "A1B2C3D4"
+      },
+      "ds": "Yes",
+      "ip": "172.40.0.16",
+      "name": "echo",
+      "parent": "signed",
+      "sign": true,
+      "zone": "echo.signed."
+    },
+    {
+      "algorithm": "EcdsaP256",
+      "bad": "None",
+      "denial": {
+        "iterations": 0,
+        "kind": "Nsec",
+        "salt": null
+      },
+      "ds": "Yes",
+      "ip": "172.40.0.17",
+      "name": "foxtrot",
+      "parent": "signed",
+      "sign": true,
+      "zone": "foxtrot.signed."
+    },
+    {
+      "algorithm": "EcdsaP384",
+      "bad": "None",
+      "denial": {
+        "iterations": 0,
+        "kind": "Nsec3",
+        "salt": "A1B2C3D5"
+      },
+      "ds": "Yes",
+      "ip": "172.40.0.18",
+      "name": "golf",
+      "parent": "signed",
+      "sign": true,
+      "zone": "golf.signed."
+    },
+    {
+      "algorithm": null,
+      "bad": "None",
+      "denial": {
+        "iterations": 0,
+        "kind": "None",
+        "salt": null
+      },
+      "ds": "No",
+      "ip": "172.40.0.19",
+      "name": "hotel",
+      "parent": "signed",
+      "sign": false,
+      "zone": "hotel.signed."
+    },
+    {
+      "algorithm": "Ed448",
+      "bad": "None",
+      "denial": {
+        "iterations": 0,
+        "kind": "Nsec",
+        "salt": null
+      },
+      "ds": "Yes",
+      "ip": "172.40.0.20",
+      "name": "test",
+      "parent": "root",
+      "sign": true,
+      "zone": "test."
+    },
+    {
+      "algorithm": "Rsasha256",
+      "bad": "Expired",
+      "denial": {
+        "iterations": 0,
+        "kind": "Nsec3",
+        "salt": "A1B2C3D5"
+      },
+      "ds": "Yes",
+      "ip": "172.40.0.21",
+      "name": "india",
+      "parent": "test",
+      "sign": true,
+      "zone": "india.test."
+    },
+    {
+      "algorithm": "Rsasha512",
+      "bad": "Future",
+      "denial": {
+        "iterations": 0,
+        "kind": "Nsec3",
+        "salt": "A1B2C3D4"
+      },
+      "ds": "Yes",
+      "ip": "172.40.0.22",
+      "name": "juliet",
+      "parent": "test",
+      "sign": true,
+      "zone": "juliet.test."
+    },
+    {
+      "algorithm": "Rsasha1",
+      "bad": "BadAlg",
+      "denial": {
+        "iterations": 0,
+        "kind": "Nsec",
+        "salt": null
+      },
+      "ds": "Yes",
+      "ip": "172.40.0.23",
+      "name": "kilo",
+      "parent": "test",
+      "sign": true,
+      "zone": "kilo.test."
+    },
+    {
+      "algorithm": "EcdsaP256",
+      "bad": "NoDs",
+      "denial": {
+        "iterations": 0,
+        "kind": "Nsec3",
+        "salt": "A1B2C3D5"
+      },
+      "ds": "No",
+      "ip": "172.40.0.24",
+      "name": "lima",
+      "parent": "test",
+      "sign": true,
+      "zone": "lima.test."
+    },
+    {
+      "algorithm": "EcdsaP384",
+      "bad": "BadDs",
+      "denial": {
+        "iterations": 0,
+        "kind": "Nsec3",
+        "salt": "A1B2C3D4"
+      },
+      "ds": "Yes",
+      "ip": "172.40.0.25",
+      "name": "mike",
+      "parent": "test",
+      "sign": true,
+      "zone": "mike.test."
+    },
+    {
+      "algorithm": "Ed25519",
+      "bad": "Tamper",
+      "denial": {
+        "iterations": 0,
+        "kind": "Nsec",
+        "salt": null
+      },
+      "ds": "Yes",
+      "ip": "172.40.0.26",
+      "name": "november",
+      "parent": "test",
+      "sign": true,
+      "zone": "november.test."
+    },
+    {
+      "algorithm": "Ed448",
+      "bad": "Expired",
+      "denial": {
+        "iterations": 0,
+        "kind": "Nsec3",
+        "salt": "A1B2C3D5"
+      },
+      "ds": "Yes",
+      "ip": "172.40.0.27",
+      "name": "oscar",
+      "parent": "test",
+      "sign": true,
+      "zone": "oscar.test."
+    },
+    {
+      "algorithm": "Rsasha256",
+      "bad": "Future",
+      "denial": {
+        "iterations": 0,
+        "kind": "Nsec3",
+        "salt": "A1B2C3D4"
+      },
+      "ds": "Yes",
+      "ip": "172.40.0.28",
+      "name": "papa",
+      "parent": "test",
+      "sign": true,
+      "zone": "papa.test."
+    },
+    {
+      "algorithm": null,
+      "bad": "None",
+      "denial": {
+        "iterations": 0,
+        "kind": "None",
+        "salt": null
+      },
+      "ds": "No",
+      "ip": "172.40.0.29",
+      "name": "unsigned",
+      "parent": "root",
+      "sign": false,
+      "zone": "unsigned."
+    },
+    {
+      "algorithm": null,
+      "bad": "None",
+      "denial": {
+        "iterations": 0,
+        "kind": "None",
+        "salt": null
+      },
+      "ds": "No",
+      "ip": "172.40.0.30",
+      "name": "quebec",
+      "parent": "unsigned",
+      "sign": false,
+      "zone": "quebec.unsigned."
+    },
+    {
+      "algorithm": null,
+      "bad": "None",
+      "denial": {
+        "iterations": 0,
+        "kind": "None",
+        "salt": null
+      },
+      "ds": "No",
+      "ip": "172.40.0.31",
+      "name": "romeo",
+      "parent": "unsigned",
+      "sign": false,
+      "zone": "romeo.unsigned."
+    },
+    {
+      "algorithm": null,
+      "bad": "None",
+      "denial": {
+        "iterations": 0,
+        "kind": "None",
+        "salt": null
+      },
+      "ds": "No",
+      "ip": "172.40.0.32",
+      "name": "sierra",
+      "parent": "unsigned",
+      "sign": false,
+      "zone": "sierra.unsigned."
+    },
+    {
+      "algorithm": null,
+      "bad": "None",
+      "denial": {
+        "iterations": 0,
+        "kind": "None",
+        "salt": null
+      },
+      "ds": "No",
+      "ip": "172.40.0.33",
+      "name": "tango",
+      "parent": "unsigned",
+      "sign": false,
+      "zone": "tango.unsigned."
+    },
+    {
+      "algorithm": null,
+      "bad": "None",
+      "denial": {
+        "iterations": 0,
+        "kind": "None",
+        "salt": null
+      },
+      "ds": "No",
+      "ip": "172.40.0.34",
+      "name": "uniform",
+      "parent": "unsigned",
+      "sign": false,
+      "zone": "uniform.unsigned."
+    },
+    {
+      "algorithm": null,
+      "bad": "None",
+      "denial": {
+        "iterations": 0,
+        "kind": "None",
+        "salt": null
+      },
+      "ds": "No",
+      "ip": "172.40.0.35",
+      "name": "victor",
+      "parent": "unsigned",
+      "sign": false,
+      "zone": "victor.unsigned."
+    },
+    {
+      "algorithm": null,
+      "bad": "None",
+      "denial": {
+        "iterations": 0,
+        "kind": "None",
+        "salt": null
+      },
+      "ds": "No",
+      "ip": "172.40.0.36",
+      "name": "whiskey",
+      "parent": "unsigned",
+      "sign": false,
+      "zone": "whiskey.unsigned."
+    },
+    {
+      "algorithm": null,
+      "bad": "None",
+      "denial": {
+        "iterations": 0,
+        "kind": "None",
+        "salt": null
+      },
+      "ds": "No",
+      "ip": "172.40.0.37",
+      "name": "xray",
+      "parent": "unsigned",
+      "sign": false,
+      "zone": "xray.unsigned."
+    }
+  ]
+}
